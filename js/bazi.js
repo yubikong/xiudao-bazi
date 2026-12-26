@@ -1069,27 +1069,45 @@
     // 复制排盘 / 自动分析 / AI 提示词（分上下两段，适配 iOS 完整复制）
     $('#bz-copy-btn').on('click', function () { if (_w) clipCopy(bzCopy(), this); });
     $('#bz-auto-btn').on('click', function () { toggleBzAuto(); });
-    $('#bz-ai-p1-btn').on('click', function () { if (_w) clipCopy(bzAIPart1(), this); });
+    $('#bz-ai-p1-btn').on('click', function () { clipCopy(bzAIPart1(), this); });
     $('#bz-ai-p2-btn').on('click', function () { if (_w) clipCopy(bzAIPart2(), this); });
   });
 
   // ============ 复制排盘 / AI 分析 ============
   function clipCopy(text, btn) {
-    function ok() { if (btn) { const o = btn.textContent; btn.textContent = '已复制✓'; setTimeout(function () { btn.textContent = o; }, 1200); } }
+    function ok() {
+      if (!btn) return;
+      if (!btn.dataset.origLabel) btn.dataset.origLabel = btn.textContent;
+      btn.textContent = '已复制✓';
+      clearTimeout(btn._copyTimer);
+      btn._copyTimer = setTimeout(function () { btn.textContent = btn.dataset.origLabel; }, 1200);
+    }
     function fb() {
       const ta = document.createElement('textarea');
       ta.value = text;
       ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed'; ta.style.top = '0'; ta.style.left = '-9999px'; ta.style.opacity = '0';
+      ta.style.position = 'fixed'; ta.style.top = '0'; ta.style.left = '0'; ta.style.width = '1px'; ta.style.height = '1px'; ta.style.opacity = '0';
       document.body.appendChild(ta);
-      ta.focus();
-      ta.select();
-      try { ta.setSelectionRange(0, text.length); } catch (e) {}
-      try { document.execCommand('copy'); ok(); } catch (e) {}
+      const isIOS = /ipad|iphone/i.test(navigator.userAgent);
+      if (isIOS) {
+        const range = document.createRange();
+        range.selectNodeContents(ta);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        ta.setSelectionRange(0, text.length);
+      } else {
+        ta.focus();
+        ta.select();
+      }
+      try { if (document.execCommand('copy')) ok(); } catch (e) {}
       document.body.removeChild(ta);
     }
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok).catch(fb);
-    else fb();
+    if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(ok).catch(fb);
+    } else {
+      fb();
+    }
   }
   function bzBirth() {
     const s = _w.info.solar, lunar = s.getLunar();
