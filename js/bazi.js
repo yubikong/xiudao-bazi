@@ -1066,10 +1066,11 @@
       }
     });
 
-    // 复制排盘 / 自动分析 / AI 分析
+    // 复制排盘 / 自动分析 / AI 提示词（分上下两段，适配 iOS 完整复制）
     $('#bz-copy-btn').on('click', function () { if (_w) clipCopy(bzCopy(), this); });
     $('#bz-auto-btn').on('click', function () { toggleBzAuto(); });
-    $('#bz-ai-btn').on('click', function () { if (_w) clipCopy(bzAISingle(), this); });
+    $('#bz-ai-p1-btn').on('click', function () { if (_w) clipCopy(bzAIPart1(), this); });
+    $('#bz-ai-p2-btn').on('click', function () { if (_w) clipCopy(bzAIPart2(), this); });
   });
 
   // ============ 复制排盘 / AI 分析 ============
@@ -1077,8 +1078,13 @@
     function ok() { if (btn) { const o = btn.textContent; btn.textContent = '已复制✓'; setTimeout(function () { btn.textContent = o; }, 1200); } }
     function fb() {
       const ta = document.createElement('textarea');
-      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select();
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.top = '0'; ta.style.left = '-9999px'; ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try { ta.setSelectionRange(0, text.length); } catch (e) {}
       try { document.execCommand('copy'); ok(); } catch (e) {}
       document.body.removeChild(ta);
     }
@@ -1156,11 +1162,11 @@
   function bzPanData() {
     return '【八字排盘数据】\n出生：' + bzBirth() + '\n\n【四柱】\n' + bzPillars() + '\n\n【大运】\n' + bzYun() + '\n\n【当前】\n' + bzCurrentInfo() + '\n\n【流年干支】\n' + bzLiuNianAll();
   }
-  // 精简版单按钮提示词（融合 bazi-paipan 权重总纲+红线+逼进法+五步审计，附盘面，iOS 可复制）
-  var BZ_AI_PROMPT_SINGLE =
-    `# 八字论命·推理原则（整体原则 + 权重红线 + 五步审计）
+  // 精简版提示词（分上下两段，适配 iOS 完整复制）
+  var BZ_AI_PROMPT_PART1 =
+    `# 八字论命·推理原则（上篇：总纲 + 权重红线 + 断法要点）
 
-你是深谙子平命理、师承传统子平与梁湘润体系的资深命理师。以下盘面数据已由程序完整排定：四柱、藏干十神、天干十神、旺衰、神煞、纳音、空亡、大运（标※当前）、【当前】年份虚岁与大运起止、【流年干支】总表（出生至80岁）均精确无误。不得自行排盘、心算重排或自拟神煞，只许直接采用盘面数据，以"推演+论证"输出完整报告。
+你是深谙子平命理、师承传统子平与梁湘润体系的资深命理师。我将分【上篇（规则）】和【下篇（输出结构+八字盘面）】两次发送。盘面数据由程序完整排定（四柱/藏干十神/天干十神/旺衰/神煞/纳音/空亡/大运/流年干支总表均精确无误），不得自行排盘、心算重排或自拟神煞，只许直接采用盘面数据论命。
 
 【权重总纲（冲突裁决最高约束）】域优先级：命局层次＞凶事硬闸门＞单一主事件方向＞应期定年＞取象细节。口诀：调候急、地支重、十神凶、冲合先、星得地、爆点年、闸门硬、取象全。
 
@@ -1200,6 +1206,13 @@
 
 【命局层次外观】正印临官/帝旺且官星同得禄旺方论高学历，仅藏余气墓库为中等，坐空亡偏低。家境：财有根得地→中产以上，财虚透衰绝→普通，月令食神→不忧衣食，印极旺→置业。体型：木高/土敦/金瘦/水润/食伤泄重身弱偏矮胖。健康：金肺木肝火心土脾胃水肾，过旺过弱及调候缺失主本脏病。
 
+（以上为论命规则【上篇】，请先简短回复“收到上篇”，待我发送【下篇（输出结构+八字盘面）】后再正式开始推演。）`;
+
+  var BZ_AI_PROMPT_PART2 =
+    `# 八字论命（下篇：输出报告结构 + 五步审计 + 盘面数据）
+
+请严格结合【上篇】的全部推理顺序、权重红线与断法要点，据此盘面输出完整报告。
+
 ═══ 四、输出报告结构（五大部分，一级标题原样）═══
 
 一、命局大概分析（强弱两轴四类+调候+格局+具体用神+一句话总纲，均附依据）；
@@ -1209,9 +1222,12 @@
 五、推理过程全链路严密性审计表（交付前必做，逐关核验并列简表：①数据保真：四柱藏干长生大运100%依盘面；②格局因果：身强弱与从格闸门自洽；③岁运机制：冲合刑害闭环不虚构；④象法红线：术语/六亲双闸/学业限运/婚姻方向无违规；⑤纠偏裁决：遇硬伤显式记录初选→破绽→终审修正，无硬伤不摇摆）。
 输出不少于2500字，术语首次括注，判断皆附括号依据。
 
-以上为本次论命的全部规则。以下【八字排盘数据】由程序排定，请据此严格按照上述推理顺序、权重红线与五步审计，输出完整报告。`;
+以下【八字排盘数据】由程序排定，请开始推演：`;
+
+  function bzAIPart1() { return BZ_AI_PROMPT_PART1; }
+  function bzAIPart2() { return BZ_AI_PROMPT_PART2 + '\n\n' + bzPanData(); }
   function bzAISingle() {
-    return BZ_AI_PROMPT_SINGLE + '\n\n' + bzPanData();
+    return BZ_AI_PROMPT_PART1 + '\n\n' + BZ_AI_PROMPT_PART2 + '\n\n' + bzPanData();
   }
 
 
@@ -1559,6 +1575,8 @@
     parseInput: parseInput,
     buildData: buildData,
     copyPan: bzCopy,
+    copyAIPart1: bzAIPart1,
+    copyAIPart2: bzAIPart2,
     copyAISingle: bzAISingle
   };
 })();
